@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECHO | مساحة آمنة</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg:#0b1422;
+  --panel:#142235;
+  --panel2:#1b2d43;
+  --primary:#57d6c5;
+  --text:#f4f8fc;
+  --muted:#a7b6c8;
+  --border:rgba(255,255,255,.09);
+  --radius:22px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:'Cairo',sans-serif;
+  background:radial-gradient(circle at 50% 0%,#1b344b 0%,transparent 40%),var(--bg);
+  color:var(--text);
+  min-height:100vh;
+}
+
+button,input,select{font-family:inherit}
+button{cursor:pointer;border:none}
+button:focus-visible,input:focus-visible,select:focus-visible{
+  outline:2px solid var(--primary);
+  outline-offset:3px;
+}
+
+.app{width:100%;max-width:1100px;margin:auto;padding:20px}
+
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:14px 4px 24px;
+}
+
+.logo{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  font-size:25px;
+  font-weight:800;
+  letter-spacing:2px;
+}
+
+.logo-mark{
+  width:43px;
+  height:43px;
+  border-radius:15px;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(135deg,#67e5d4,#258c9b);
+  color:#071923;
+  font-size:23px;
+  box-shadow:0 0 25px #57d6c533;
+}
+
+.header-button{
+  width:44px;
+  height:44px;
+  border-radius:15px;
+  background:var(--panel);
+  color:var(--text);
+  border:1px solid var(--border);
+  font-size:19px;
+}
+
+.page{display:none;animation:appear .3s ease}
+.page.active{display:block}
+
+@keyframes appear{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.card{
+  background:linear-gradient(145deg,#192b40,#122033);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:24px;
+  margin-bottom:18px;
+  box-shadow:0 12px 35px #00000012;
+}
+
+h1{font-size:clamp(27px,5vw,42px);line-height:1.5;margin-bottom:12px}
+h2{font-size:23px;margin-bottom:12px}
+h3{font-size:17px;margin-bottom:8px}
+p{color:var(--muted);line-height:1.9}
+.small{font-size:13px}
+
+.primary-btn,.secondary-btn,.danger-btn{
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:9px;
+  min-height:48px;
+  padding:12px 22px;
+  border-radius:15px;
+  font-size:15px;
+  font-weight:700;
+  transition:.2s;
+}
+
+.primary-btn{background:var(--primary);color:#082027}
+.primary-btn:hover{background:#78eadc;transform:translateY(-1px)}
+.secondary-btn{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+.danger-btn{background:#4b2633;color:#ffb8c1}
+.full{width:100%}
+
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+
+.hero{
+  display:grid;
+  grid-template-columns:1.1fr .9fr;
+  gap:20px;
+  align-items:center;
+}
+
+.hero-art{
+  min-height:280px;
+  display:grid;
+  place-items:center;
+  position:relative;
+  overflow:hidden;
+  border-radius:25px;
+  background:radial-gradient(circle,#245466,#14263c 65%);
+}
+
+.echo-orb{
+  display:grid;
+  place-items:center;
+  width:110px;
+  height:110px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 25%,#c4fff5,#58d9cb 35%,#238a9d 75%,#153b5a);
+  box-shadow:0 0 0 12px #57d6c51b,0 0 55px #57d6c566;
+  position:relative;
+}
+
+.echo-orb::before,.echo-orb::after{
+  content:"";
+  position:absolute;
+  border:1px solid #8af4e766;
+  border-radius:50%;
+  inset:-18px;
+}
+
+.echo-orb::after{inset:-34px;border-color:#8af4e733}
+
+.orb-core{
+  width:36%;
+  height:36%;
+  border-radius:50%;
+  background:#effffb;
+  box-shadow:0 0 25px #fff;
+}
+
+.eyebrow{color:var(--primary);font-size:13px;font-weight:700;margin-bottom:10px}
+
+.field{margin:16px 0}
+
+.field label{
+  display:block;
+  margin-bottom:8px;
+  color:var(--muted);
+  font-size:14px;
+}
+
+.field input,.field select{
+  width:100%;
+  padding:14px;
+  border-radius:14px;
+  border:1px solid var(--border);
+  background:#0c192a;
+  color:var(--text);
+  font-size:15px;
+}
+
+.field input::placeholder{color:#73849a}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.room-preview{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+
+.room-option{
+  text-align:right;
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:20px;
+  color:var(--text);
+}
+
+.room-icon{
+  display:grid;
+  place-items:center;
+  width:48px;
+  height:48px;
+  border-radius:15px;
+  background:#57d6c51b;
+  color:var(--primary);
+  font-size:23px;
+  margin-bottom:14px;
+}
+
+.room-option p{font-size:13px}
+
+.room-top{
+  display:flex;
+  justify-content:space-between;
+  gap:15px;
+  align-items:center;
+  margin-bottom:18px;
+}
+
+.room-status{
+  color:var(--primary);
+  font-size:13px;
+  background:#57d6c51a;
+  padding:8px 13px;
+  border-radius:20px;
+}
+
+.room-scene{
+  min-height:470px;
+  border-radius:25px;
+  border:1px solid var(--border);
+  background:radial-gradient(ellipse at center,#26485b 0%,#1a3046 42%,#101e30 75%);
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin:20px 0;
+}
+
+.room-scene::before,.room-scene::after{
+  content:"";
+  position:absolute;
+  border:1px solid #57d6c52c;
+  border-radius:50%;
+  width:80%;
+  height:75%;
+}
+
+.room-scene::after{width:65%;height:58%;border-color:#57d6c51c}
+
+.room-ring{width:100%;height:100%;min-height:470px;position:relative}
+
+.person{
+  position:absolute;
+  width:105px;
+  text-align:center;
+  z-index:2;
+}
+
+.person img{
+  width:86px;
+  height:86px;
+  object-fit:cover;
+  border-radius:50%;
+  border:3px solid #d6fff8;
+  box-shadow:0 0 0 5px #57d6c51b;
+  display:block;
+  margin:0 auto 8px;
+  background:#1b2d43;
+}
+
+.person-name{
+  font-size:13px;
+  color:white;
+  background:#0c1b2bbd;
+  padding:5px 10px;
+  border-radius:12px;
+  display:inline-block;
+}
+
+.person.p1{top:7%;right:13%}
+.person.p2{top:7%;left:13%}
+.person.p3{bottom:7%;right:13%}
+.person.p4{bottom:7%;left:13%}
+
+.ai-center{
+  position:absolute;
+  z-index:3;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:15px;
+}
+
+.ai-center .echo-orb{width:125px;height:125px}
+
+.ai-label{
+  color:#e9fffc;
+  font-weight:700;
+  background:#0c1b2bc9;
+  border:1px solid #57d6c555;
+  border-radius:14px;
+  padding:8px 16px;
+  text-align:center;
+}
+
+.ai-label small{
+  display:block;
+  color:var(--primary);
+  font-size:11px;
+  font-weight:400;
+}
+
+.room-controls{
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.control{
+  min-width:105px;
+  padding:13px 17px;
+  border-radius:15px;
+  background:var(--panel2);
+  color:white;
+  border:1px solid var(--border);
+  font-size:14px;
+}
+
+.control.active{
+  background:#57d6c51c;
+  border-color:var(--primary);
+  color:var(--primary);
+}
+
+.control.leave{background:#562b39;color:#ffb8c1}
+
+.notice{
+  border-right:3px solid var(--primary);
+  background:#57d6c510;
+  padding:14px 16px;
+  border-radius:12px;
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.9;
+  margin-top:18px;
+}
+
+.settings-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  padding:17px 0;
+  border-bottom:1px solid var(--border);
+}
+
+.settings-row:last-child{border-bottom:none}
+
+.bottom-nav{
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  margin:20px 0;
+  flex-wrap:wrap;
+}
+
+.nav-btn{
+  background:#142235;
+  border:1px solid var(--border);
+  color:var(--muted);
+  border-radius:14px;
+  padding:10px 16px;
+  font-size:13px;
+}
+
+.nav-btn.active{
+  background:#57d6c51b;
+  color:var(--primary);
+  border-color:#57d6c555;
+}
+
+footer{text-align:center;color:#71849b;font-size:12px;padding:20px 0}
+
+/* شاشة البداية */
+.splash{
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  background:#0b1422;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:20px;
+  transition:opacity .5s ease;
+}
+
+.splash .logo-mark{width:75px;height:75px;font-size:38px;border-radius:25px}
+.splash-name{font-size:34px;font-weight:800;letter-spacing:5px}
+.splash p{font-size:14px}
+.splash.hide{opacity:0;pointer-events:none}
+
+/* الغرف المتاحة */
+.rooms-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
+
+.available-room{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:18px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+.available-room .room-icon{margin-bottom:0}
+
+.room-meta{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  font-size:12px;
+  color:var(--muted);
+}
+
+.room-meta span:first-child{color:var(--primary)}
+.available-room .primary-btn{margin-top:5px;width:100%}
+
+/* اختيار الصورة */
+.profile-photo-area{
+  display:flex;
+  align-items:center;
+  gap:18px;
+  flex-wrap:wrap;
+  margin:18px 0;
+}
+
+.profile-preview{
+  width:100px;
+  height:100px;
+  border-radius:50%;
+  object-fit:cover;
+  border:3px solid var(--primary);
+  background:#1b2d43;
+}
+
+.photo-placeholder{
+  width:100px;
+  height:100px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:#1b2d43;
+  border:3px solid var(--primary);
+  color:var(--primary);
+  font-size:35px;
+}
+
+.photo-input{display:none}
+
+@media(max-width:700px){
+  .app{padding:12px}
+  .hero{grid-template-columns:1fr}
+  .hero-art{min-height:220px}
+  .two-col,.room-preview,.rooms-grid{grid-template-columns:1fr}
+  .card{padding:18px}
+  .room-scene,.room-ring{min-height:390px}
+  .person{width:78px}
+  .person img{width:65px;height:65px}
+  .person-name{font-size:11px;padding:4px 7px}
+  .person.p1,.person.p3{right:3%}
+  .person.p2,.person.p4{left:3%}
+  .ai-center .echo-orb{width:95px;height:95px}
+  .room-controls{gap:8px}
+  .control{min-width:90px;padding:11px}
+  h1{font-size:27px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+
+<body>
+
+<!-- شاشة البداية -->
+<div class="splash" id="splash">
+  <div class="logo-mark">E</div>
+  <div class="splash-name">ECHO</div>
+  <p>مساحة هادية للكلام والاستماع</p>
+</div>
+
+<div class="app">
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">E</div>
+    <span>ECHO</span>
+  </div>
+  <button class="header-button" onclick="showPage('settings')" aria-label="الإعدادات">⚙</button>
+</header>
+
+<!-- Welcome -->
+<section class="page active" id="welcome">
+  <div class="card hero">
+    <div>
+      <div class="eyebrow">مساحة آمنة للكلام</div>
+      <h1>مش لازم تواجه كل حاجة لوحدك.</h1>
+      <p>
+        ECHO مساحة هادية تقدر فيها تتكلم، تسمع غيرك،
+        وتاخد وقتك من غير ضغط أو أحكام.
+      </p>
+      <div class="actions">
+        <button class="primary-btn" onclick="showPage('profile')">ابدأ رحلتك ←</button>
+        <button class="secondary-btn" onclick="showPage('about')">عن ECHO</button>
+      </div>
+    </div>
+
+    <div class="hero-art">
+      <div class="echo-orb"><div class="orb-core"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>إيه اللي هتلاقيه هنا؟</h2>
+    <div class="two-col">
+      <div>
+        <h3>مساحة للاستماع</h3>
+        <p class="small">اتكلم براحتك وخد وقتك في التعبير عن مشاعرك.</p>
+      </div>
+      <div>
+        <h3>دعم هادي</h3>
+        <p class="small">أسئلة بسيطة تساعدك ترتب أفكارك وتفهم إحساسك.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Profile -->
+<section class="page" id="profile">
+  <div class="card">
+    <div class="eyebrow">خطوة بسيطة</div>
+    <h1>خلينا نتعرف عليك</h1>
+    <p>اختار اسم مستعار وصورة تعبر عنك. مش محتاج تكتب اسمك الحقيقي.</p>
+
+    <div class="field">
+      <label for="nickname">الاسم المستعار</label>
+      <input id="nickname" maxlength="20" placeholder="مثلاً: نور">
+    </div>
+
+    <div class="field">
+      <label>صورتك الشخصية</label>
+
+      <div class="profile-photo-area">
+        <div id="photoPreviewArea">
+          <div class="photo-placeholder" id="photoPlaceholder">☺</div>
+        </div>
+
+        <div>
+          <label class="primary-btn" for="photoInput">اختار صورة من جهازك</label>
+          <input
+            class="photo-input"
+            type="file"
+            id="photoInput"
+            accept="image/*"
+            onchange="handlePhoto(event)"
+          >
+          <p class="small" style="margin-top:10px">تقدر تختار صورة من الموبايل أو الكمبيوتر.</p>
+          <button class="secondary-btn" type="button" onclick="removePhoto()" style="margin-top:10px">
+            إزالة الصورة
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="primary-btn" onclick="saveProfile()">دخول ECHO</button>
+      <button class="secondary-btn" onclick="showPage('welcome')">رجوع</button>
+    </div>
+  </div>
+</section>
+
+<!-- Home -->
+<section class="page" id="home">
+  <div class="card">
+    <div class="eyebrow">أهلاً بيك في ECHO</div>
+    <h1 id="welcomeName">أهلاً بيك</h1>
+    <p>خد نفس هادي. إنت هنا في مساحة للاستماع والدعم.</p>
+  </div>
+
+  <div class="card">
+    <h2>اختار المكان المناسب ليك</h2>
+
+    <div class="room-preview">
+      <button class="room-option" onclick="showPage('create')">
+        <div class="room-icon">＋</div>
+        <h3>إنشاء غرفة</h3>
+        <p>ابدأ مساحة جديدة للكلام والاستماع.</p>
+      </button>
+
+      <button class="room-option" onclick="showPage('join')">
+        <div class="room-icon">↗</div>
+        <h3>الانضمام لغرفة</h3>
+        <p>ادخل غرفة موجودة باستخدام الكود.</p>
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="eyebrow">اكتشف مساحتك</div>
+    <h2>الغرف المتاحة</h2>
+    <p class="small">اختار غرفة حسب الموضوع اللي تحب تتكلم عنه.</p>
+
+    <div class="rooms-grid" style="margin-top:18px">
+
+      <div class="available-room">
+        <div class="room-icon">☁</div>
+        <h3>مساحة هدوء</h3>
+        <p class="small">مكان للكلام براحة وتخفيف الضغط.</p>
+        <div class="room-meta"><span>● متاحة</span><span>3 / 5 مشاركين</span></div>
+        <button class="primary-btn" onclick="joinAvailableRoom('مساحة هدوء','الدعم والاستماع')">دخول الغرفة</button>
+      </div>
+
+      <div class="available-room">
+        <div class="room-icon">📚</div>
+        <h3>ضغط الدراسة</h3>
+        <p class="small">نتكلم عن الدراسة والامتحانات والقلق.</p>
+        <div class="room-meta"><span>● متاحة</span><span>2 / 5 مشاركين</span></div>
+        <button class="primary-btn" onclick="joinAvailableRoom('ضغط الدراسة','ضغط الدراسة')">دخول الغرفة</button>
+      </div>
+
+      <div class="available-room">
+        <div class="room-icon">💬</div>
+        <h3>فضفضة بسيطة</h3>
+        <p class="small">احكي اللي جواك من غير أحكام.</p>
+        <div class="room-meta"><span>● متاحة</span><span>4 / 5 مشاركين</span></div>
+        <button class="primary-btn" onclick="joinAvailableRoom('فضفضة بسيطة','التعبير عن المشاعر')">دخول الغرفة</button>
+      </div>
+
+      <div class="available-room">
+        <div class="room-icon">🌿</div>
+        <h3>حديث عام</h3>
+        <p class="small">تعارف وحديث هادي في موضوعات مختلفة.</p>
+        <div class="room-meta"><span>● متاحة</span><span>1 / 5 مشاركين</span></div>
+        <button class="primary-btn" onclick="joinAvailableRoom('حديث عام','حديث عام')">دخول الغرفة</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>مساحة ECHO الخاصة</h3>
+    <p class="small">النسخة الحالية للتجربة على نفس الجهاز. الغرف المشتركة بين أجهزة مختلفة تحتاج اتصالاً وخادماً.</p>
+  </div>
+</section>
+
+<!-- Create Room -->
+<section class="page" id="create">
+  <div class="card">
+    <div class="eyebrow">غرفة جديدة</div>
+    <h1>أنشئ مساحة هادية</h1>
+
+    <div class="field">
+      <label for="roomName">اسم الغرفة</label>
+      <input id="roomName" maxlength="35" placeholder="مثلاً: مساحة هدوء">
+    </div>
+
+    <div class="field">
+      <label for="roomTopic">موضوع الغرفة</label>
+      <select id="roomTopic">
+        <option>الدعم والاستماع</option>
+        <option>ضغط الدراسة</option>
+        <option>التعبير عن المشاعر</option>
+        <option>حديث عام</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="roomPeople">عدد المشاركين</label>
+      <select id="roomPeople">
+        <option value="4">4 أشخاص</option>
+        <option value="5">5 أشخاص</option>
+        <option value="6">6 أشخاص</option>
+        <option value="8">8 أشخاص</option>
+      </select>
+    </div>
+
+    <div class="actions">
+      <button class="primary-btn" onclick="createRoom()">إنشاء الغرفة</button>
+      <button class="secondary-btn" onclick="showPage('home')">رجوع</button>
+    </div>
+  </div>
+</section>
+
+<!-- Join Room -->
+<section class="page" id="join">
+  <div class="card">
+    <div class="eyebrow">الانضمام</div>
+    <h1>ادخل كود الغرفة</h1>
+    <p>اكتب الكود اللي صاحب الغرفة شاركه معاك.</p>
+
+    <div class="field">
+      <label for="joinCode">كود الغرفة</label>
+      <input id="joinCode" maxlength="12" placeholder="مثلاً: ECHO24">
+    </div>
+
+    <div class="actions">
+      <button class="primary-btn" onclick="joinRoom()">انضمام</button>
+      <button class="secondary-btn" onclick="showPage('home')">رجوع</button>
+    </div>
+
+    <div class="notice">في النموذج التجريبي، الانضمام بيعرض الغرفة على نفس الجهاز فقط.</div>
+  </div>
+</section>
+
+<!-- Voice Room -->
+<section class="page" id="room">
+  <div class="card">
+    <div class="room-top">
+      <div>
+        <div class="eyebrow">غرفة ECHO</div>
+        <h2 id="currentRoomName">مساحة هدوء</h2>
+        <p class="small" id="currentRoomTopic">الدعم والاستماع</p>
+      </div>
+      <span class="room-status">● غرفة تجريبية</span>
+    </div>
+
+    <div class="room-scene">
+      <div class="room-ring">
+
+        <!-- صورة المستخدم المختارة -->
+        <div class="person p1">
+          <img id="roomUserPhoto" alt="صورتك الشخصية">
+          <span class="person-name" id="roomUserName">أنت</span>
+        </div>
+
+        <!-- صور توضيحية لباقي المشاركين -->
+        <div class="person p2">
+          <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80" alt="صورة مشارك">
+          <span class="person-name">مشارك</span>
+        </div>
+
+        <div class="person p3">
+          <img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=300&q=80" alt="صورة مشاركة">
+          <span class="person-name">مشاركة</span>
+        </div>
+
+        <div class="person p4">
+          <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=300&q=80" alt="صورة مشارك">
+          <span class="person-name">مشارك</span>
+        </div>
+
+        <div class="ai-center">
+          <div class="echo-orb"><div class="orb-core"></div></div>
+          <div class="ai-label">
+            ECHO AI
+            <small>مساعد الاستماع</small>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="room-controls">
+      <button class="control" id="micButton" onclick="toggleMic()">🎙 الميكروفون</button>
+      <button class="control active" onclick="speakAI()">صوت ECHO</button>
+      <button class="control" onclick="stopAI()">إيقاف الصوت</button>
+      <button class="control leave" onclick="leaveRoom()">مغادرة الغرفة</button>
+    </div>
+
+    <div class="notice">
+      صورتك الشخصية بتظهر في مكانك داخل الغرفة. الصور الأخرى توضيحية للتصميم،
+      وليست أشخاصاً متصلين فعلياً. الميكروفون في النموذج يطلب إذن الجهاز فقط
+      ولا يبث الصوت للآخرين.
+    </div>
+  </div>
+</section>
+
+<!-- Settings -->
+<section class="page" id="settings">
+  <div class="card">
+    <div class="eyebrow">تفضيلاتك</div>
+    <h1>الإعدادات</h1>
+
+    <div class="settings-row">
+      <div>
+        <h3>صوت ECHO</h3>
+        <p class="small">اختار الصوت اللي تحبه للمساعد.</p>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="voiceSelect">الأصوات المتاحة على جهازك</label>
+      <select id="voiceSelect" onchange="changeVoice()">
+        <option value="">جاري تحميل الأصوات...</option>
+      </select>
+      <p class="small" id="voiceInfo" style="margin-top:8px">
+        الأصوات المتاحة بتختلف حسب الجهاز والمتصفح.
+      </p>
+    </div>
+
+    <div class="actions">
+      <button class="primary-btn" onclick="speakAI()">تجربة الصوت المختار</button>
+      <button class="secondary-btn" onclick="stopAI()">إيقاف الصوت</button>
+    </div>
+
+    <div class="settings-row">
+      <div>
+        <h3>الخصوصية</h3>
+        <p class="small">استخدمي اسماً مستعاراً ولا تشاركي بياناتك الخاصة.</p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="secondary-btn" onclick="showPage('home')">رجوع للرئيسية</button>
+    </div>
+  </div>
+</section>
+
+<!-- About -->
+<section class="page" id="about">
+  <div class="card">
+    <div class="eyebrow">عن المشروع</div>
+    <h1>ECHO</h1>
+    <p>
+      ECHO فكرة لمساحة صوتية هادئة تساعد الناس على التعبير عن مشاعرهم
+      والاستماع لبعضهم البعض باحترام.
+    </p>
+
+    <div class="notice">
+      ECHO نموذج تجريبي للدعم والاستماع، وليس بديلاً عن المختصين.
+      لو كنت في خطر أو محتاج مساعدة عاجلة، تواصل مع شخص موثوق أو جهة مساعدة مناسبة.
+    </div>
+
+    <div class="actions">
+      <button class="secondary-btn" onclick="showPage('welcome')">العودة للبداية</button>
+    </div>
+  </div>
+</section>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" data-page="welcome" onclick="showPage('welcome')">الرئيسية</button>
+  <button class="nav-btn" data-page="home" onclick="showPage('home')">الغرف</button>
+  <button class="nav-btn" data-page="settings" onclick="showPage('settings')">الإعدادات</button>
+  <button class="nav-btn" data-page="about" onclick="showPage('about')">عن ECHO</button>
+</div>
+
+<footer>ECHO · مساحة للاستماع والدعم</footer>
+
+</div>
+
+<script>
+let userName = "صديق ECHO";
+let currentRoom = "مساحة هدوء";
+let currentTopic = "الدعم والاستماع";
+
+let micEnabled = false;
+let micStream = null;
+
+let speechQueue = [];
+let isSpeaking = false;
+
+let selectedPhoto = "";
+let availableVoices = [];
+let selectedVoiceName = "";
+
+/* شاشة البداية */
+window.addEventListener("load", function(){
+  loadVoices();
+
+  setTimeout(function(){
+    const splash = document.getElementById("splash");
+    splash.classList.add("hide");
+
+    setTimeout(function(){
+      splash.style.display = "none";
+    }, 550);
+  }, 1600);
+});
+
+/* الصفحات */
+function showPage(pageId) {
+  document.querySelectorAll(".page").forEach(page => {
+    page.classList.remove("active");
+  });
+
+  const target = document.getElementById(pageId);
+  if (target) target.classList.add("active");
+
+  document.querySelectorAll(".nav-btn").forEach(button => {
+    button.classList.toggle("active", button.dataset.page === pageId);
+  });
+
+  if (pageId === "settings") {
+    loadVoices();
+  }
+
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* اختيار الصورة من الجهاز */
+function handlePhoto(event) {
+  const file = event.target.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("اختاري ملف صورة من فضلك.");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+    selectedPhoto = e.target.result;
+
+    document.getElementById("photoPreviewArea").innerHTML =
+      '<img class="profile-preview" id="profilePreview" alt="الصورة الشخصية">';
+
+    document.getElementById("profilePreview").src = selectedPhoto;
+  };
+
+  reader.readAsDataURL(file);
+}
+
+/* إزالة الصورة */
+function removePhoto() {
+  selectedPhoto = "";
+
+  document.getElementById("photoInput").value = "";
+
+  document.getElementById("photoPreviewArea").innerHTML =
+    '<div class="photo-placeholder" id="photoPlaceholder">☺</div>';
+}
+
+/* حفظ الملف الشخصي */
+function saveProfile() {
+  const nameInput = document.getElementById("nickname").value.trim();
+
+  if (!nameInput) {
+    alert("اكتبي اسم مستعار الأول.");
+    return;
+  }
+
+  userName = nameInput;
+
+  document.getElementById("welcomeName").textContent =
+    "أهلاً بيك يا " + userName;
+
+  updateRoomUser();
+
+  showPage("home");
+}
+
+/* تحديث صورة المستخدم واسمه في الغرفة */
+function updateRoomUser() {
+  const roomPhoto = document.getElementById("roomUserPhoto");
+  const roomName = document.getElementById("roomUserName");
+
+  roomName.textContent = userName;
+
+  if (selectedPhoto) {
+    roomPhoto.src = selectedPhoto;
+    roomPhoto.style.display = "block";
+  } else {
+    roomPhoto.removeAttribute("src");
+    roomPhoto.style.display = "none";
+  }
+}
+
+/* فتح غرفة */
+function openRoom(name, topic) {
+  currentRoom = name;
+  currentTopic = topic;
+
+  document.getElementById("currentRoomName").textContent = currentRoom;
+  document.getElementById("currentRoomTopic").textContent = currentTopic;
+
+  updateRoomUser();
+
+  showPage("room");
+}
+
+/* إنشاء غرفة */
+function createRoom() {
+  const name = document.getElementById("roomName").value.trim();
+
+  if (!name) {
+    alert("اكتبي اسم الغرفة الأول.");
+    return;
+  }
+
+  openRoom(name, document.getElementById("roomTopic").value);
+}
+
+/* الانضمام بالكود */
+function joinRoom() {
+  const code = document.getElementById("joinCode").value.trim();
+
+  if (!code) {
+    alert("اكتبي كود الغرفة.");
+    return;
+  }
+
+  openRoom("غرفة " + code, "الدعم والاستماع");
+}
+
+/* دخول غرفة من قائمة الغرف */
+function joinAvailableRoom(name, topic) {
+  openRoom(name, topic);
+}
+
+/* تشغيل الميكروفون */
+async function toggleMic() {
+  const button = document.getElementById("micButton");
+
+  if (!micEnabled) {
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({audio:true});
+
+      micEnabled = true;
+      button.textContent = "🎙 الميكروفون يعمل";
+      button.classList.add("active");
+
+    } catch (error) {
+      alert("مش قادرين نفتح الميكروفون. اتأكدي من إذن الميكروفون في المتصفح.");
+    }
+
+  } else {
+    if (micStream) {
+      micStream.getTracks().forEach(track => track.stop());
+      micStream = null;
+    }
+
+    micEnabled = false;
+    button.textContent = "🎙 الميكروفون";
+    button.classList.remove("active");
+  }
+}
+
+/* تحميل الأصوات المتاحة */
+function loadVoices() {
+  if (!("speechSynthesis" in window)) {
+    document.getElementById("voiceInfo").textContent =
+      "المتصفح الحالي لا يدعم تشغيل الصوت.";
+    return;
+  }
+
+  availableVoices = window.speechSynthesis.getVoices();
+
+  const select = document.getElementById("voiceSelect");
+  const previousValue = selectedVoiceName;
+
+  select.innerHTML = "";
+
+  if (availableVoices.length === 0) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "الأصوات لم تظهر بعد";
+    select.appendChild(option);
+
+    document.getElementById("voiceInfo").textContent =
+      "جربي فتح قائمة الأصوات مرة أخرى بعد قليل.";
+    return;
+  }
+
+  availableVoices.forEach((voice, index) => {
+    const option = document.createElement("option");
+
+    option.value = voice.name;
+    option.textContent = voice.name + " — " + voice.lang;
+
+    select.appendChild(option);
+  });
+
+  const preferredVoice =
+    availableVoices.find(v => v.name === previousValue) ||
+    availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith("ar-eg")) ||
+    availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith("ar")) ||
+    availableVoices[0];
+
+  selectedVoiceName = preferredVoice.name;
+  select.value = selectedVoiceName;
+
+  document.getElementById("voiceInfo").textContent =
+    "اختاري صوتاً من القائمة. الأصوات العربية تعتمد على الأصوات المثبتة في جهازك.";
+}
+
+/* بعض المتصفحات تحمل الأصوات بعد فتح الصفحة */
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+/* تغيير الصوت المختار */
+function changeVoice() {
+  const select = document.getElementById("voiceSelect");
+  selectedVoiceName = select.value;
+}
+
+/* الكلام بصوت ECHO */
+function speakAI() {
+  if (!("speechSynthesis" in window)) {
+    alert("المتصفح عندك مش بيدعم تشغيل الصوت.");
+    return;
+  }
+
+  stopAI();
+
+  speechQueue = [
+    "أهلاً بيك في إيكو.",
+    "أنا هنا علشان أسمعك.",
+    "خد وقتك براحتك.",
+    "تحب تحكيلي إيه اللي شاغل بالك النهارده؟"
+  ];
+
+  speakNext();
+}
+
+/* تشغيل الجمل واحدة وراء الثانية */
+function speakNext() {
+  if (speechQueue.length === 0) {
+    isSpeaking = false;
+    return;
+  }
+
+  isSpeaking = true;
+
+  const text = speechQueue.shift();
+  const utterance = new SpeechSynthesisUtterance(text);
+
+  utterance.lang = "ar-EG";
+  utterance.rate = 0.82;
+  utterance.pitch = 1;
+  utterance.volume = 1;
+
+  const chosenVoice = availableVoices.find(
+    voice => voice.name === selectedVoiceName
+  );
+
+  if (chosenVoice) {
+    utterance.voice = chosenVoice;
+    utterance.lang = chosenVoice.lang || "ar-EG";
+  }
+
+  utterance.onend = function() {
+    setTimeout(speakNext, 350);
+  };
+
+  utterance.onerror = function() {
+    isSpeaking = false;
+    speechQueue = [];
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+/* إيقاف الصوت */
+function stopAI() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+
+  speechQueue = [];
+  isSpeaking = false;
+}
+
+/* مغادرة الغرفة */
+function leaveRoom() {
+  stopAI();
+
+  if (micStream) {
+    micStream.getTracks().forEach(track => track.stop());
+    micStream = null;
+  }
+
+  micEnabled = false;
+
+  const micButton = document.getElementById("micButton");
+  micButton.textContent = "🎙 الميكروفون";
+  micButton.classList.remove("active");
+
+  showPage("home");
+}
+
+/* تنظيف الميكروفون عند إغلاق الصفحة */
+window.addEventListener("beforeunload", function() {
+  stopAI();
+
+  if (micStream) {
+    micStream.getTracks().forEach(track => track.stop());
+  }
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://xfngxrhzulgrckhncpty.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_vqgvzN2VHNggdQemjskYoQ_FSgcRmoF"
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+// اختبار الاتصال بقاعدة البيانات
+async function testConnection() {
+    const { data, error } = await supabaseClient
+        .from("rooms")
+        .select("id")
+        .limit(1);
+
+    if (error) {
+        console.error("خطأ في الاتصال:", error.message);
+    } else {
+        console.log("تم الاتصال بجدول الغرف بنجاح!");
+    }
+}
+
+testConnection();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://xfngxrhzulgrckhncpty.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_vqgvzN2VHNggdQemjskYoQ_FSgcRmoF"
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+console.log("ECHO is ready");
+</script>
+</body>
+</html>
