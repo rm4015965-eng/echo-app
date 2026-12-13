@@ -412,14 +412,12 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
     <div class="room-controls" style="margin-top:16px">
       <button class="control" id="copyCode">نسخ كود الغرفة</button>
       <button class="control" id="micButton">🎙 فتح المايك</button>
-      <button class="control" id="dictateBtn">🗣 إملاء</button>
       <button class="control active" id="voiceToggle">🔊 صوت ECHO: شغال</button>
-      <button class="control" id="toneBtn">🎚 النبرة: هادي</button>
-      <button class="control" id="muteBtn">⏹ إيقاف الكلام الحالي</button>
       <button class="control leave" id="leaveBtn">مغادرة الغرفة</button>
     </div>
 
     <div id="audioBox" style="display:none"></div>
+    <audio id="localAudio" muted playsinline style="display:none"></audio>
     <div class="chat-log" id="chatLog" aria-live="polite"></div>
     <div class="chat-form">
       <input id="chatInput" maxlength="500" placeholder="اكتب رسالتك هنا">
@@ -430,7 +428,7 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
       لو إنت في خطر دلوقتي أو بتفكر تأذي نفسك، كلم حد قريب منك فوراً أو اتصل بالإسعاف. مش لازم تستنى، وإنت مش لوحدك.
     </div>
     <div class="notice">
-      زر "فتح المايك" بيعمل مكالمة صوتية مباشرة مع الموجودين، و"إملاء" بيحوّل كلامك لكتابة. ECHO AI مساعد للاستماع وليس بديلاً عن المختصين. في الغرف اللي فيها أكتر من شخص، ECHO بيرد لما حد يكتب اسمه (ECHO) في الرسالة. المكالمة ممكن متشتغلش على بعض الشبكات.
+      زر "فتح المايك" بيعمل مكالمة صوتية مباشرة مع الموجودين. ECHO AI مساعد للاستماع وليس بديلاً عن المختصين. في الغرف اللي فيها أكتر من شخص، ECHO بيرد لما حد يكتب اسمه (ECHO) في الرسالة. المكالمة ممكن متشتغلش على بعض الشبكات.
     </div>
   </div>
 </section>
@@ -446,13 +444,8 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
       <select id="voiceSelect"></select>
       <p class="small" id="voiceInfo" style="margin-top:8px"></p>
     </div>
-    <div class="field">
-      <label for="toneSelect">نبرة الصوت</label>
-      <select id="toneSelect"><option value="calm">هادي</option><option value="soft">ناعم</option><option value="normal">عادي</option></select>
-    </div>
     <div class="actions">
       <button class="primary-btn" id="testVoice">تجربة الصوت المختار</button>
-      <button class="secondary-btn" id="stopVoice">إيقاف الصوت</button>
     </div>
     <div class="settings-row"><div><h3>الخصوصية</h3><p class="small">استخدم اسماً مستعاراً ولا تشارك بياناتك الخاصة. الرسائل بتتبعت لخدمة ذكاء اصطناعي عشان ترد عليك.</p></div></div>
     <div class="actions"><button class="secondary-btn" data-go="home">رجوع للرئيسية</button></div>
@@ -520,7 +513,8 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
   let currentPage = 'welcome';
   let voiceOn = true;
   let pending = false;
-  let listening = false;
+  let leavePromise = Promise.resolve();
+  let speakToken = 0, ducked = false;
   let pendingJoinCode = null;
 
   // حالة الغرفة الحالية
@@ -529,7 +523,7 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
 
   // حالة المكالمة الصوتية
   let peer = null, peerReady = false, localStream = null, micState = 'off';
-  let outCalls = {}, inCalls = {};
+  let outCalls = {}, inCalls = {}, sentVia = {};
 
   /* ---------- أدوات ---------- */
   function toast(msg) {
@@ -731,6 +725,7 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
     if (!room || !sb) return;
     const r = await sb.rpc('room_participants', { p_room: room.id });
     if (r.error) { console.error(r.error); return; }
+    if (!room) return;
     members = r.data || [];
     renderMembers(); pruneCalls(); callMembers();
   }
@@ -759,6 +754,7 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
 
   async function enterRoom(row) {
     if (!profile) { show('profile'); return; }
+    await leavePromise;
     if (profile.photo && !profile.avatar) { profile.avatar = await smallAvatar(profile.photo); store.set('echo_profile', profile); }
 
     // منع الدخول لو الغرفة مكتملة (وفي السيرفر كمان)
@@ -778,7 +774,6 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
     const pid = await initPeer();
     peerReady = !!pid;
 
-    await sb.from('participants').delete().eq('room_id', row.id).eq('client_id', clientId);
     const up = await sb.from('participants').upsert(
       { room_id: row.id, client_id: clientId, name: profile.name, avatar: profile.avatar || null, peer_id: pid || null },
       { onConflict: 'room_id,client_id' });
@@ -810,20 +805,24 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
   }
 
   function leaveRoom() {
+    if (!room) return leavePromise;
+    const r = room; room = null;
     stopSpeaking();
-    if (listening && rec) { try { rec.abort(); } catch (e) {} }
     clearInterval(hbTimer); clearInterval(refreshTimer); clearTimeout(fmTimer);
     teardownVoice();
     if (channel && sb) { try { sb.removeChannel(channel); } catch (e) {} }
-    if (room && sb) { sb.from('participants').delete().eq('room_id', room.id).eq('client_id', clientId).then(() => {}); }
-    channel = null; room = null; members = [];
+    channel = null; members = [];
+    leavePromise = (async () => {
+      try { await sb.from('participants').delete().eq('room_id', r.id).eq('client_id', clientId); } catch (e) { console.error(e); }
+    })();
+    return leavePromise;
   }
   window.addEventListener('pagehide', () => {
     if (room) {
       try { fetch(SUPABASE_URL + '/rest/v1/participants?room_id=eq.' + room.id + '&client_id=eq.' + clientId, { method: 'DELETE', keepalive: true, headers: { apikey: SUPABASE_ANON_KEY } }); } catch (e) {}
     }
   });
-  $('leaveBtn').addEventListener('click', () => show('home'));
+  $('leaveBtn').addEventListener('click', async () => { $('leaveBtn').disabled = true; await leaveRoom(); $('leaveBtn').disabled = false; show('home'); });
   $('copyCode').addEventListener('click', async () => {
     if (!room) return;
     const link = location.origin + location.pathname + '?room=' + room.code;
@@ -849,11 +848,11 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
     });
   }
   function onIncomingCall(call) {
-    call.answer();
+    if (localStream) { call.answer(localStream); sentVia[call.peer] = true; } else { call.answer(); }
     inCalls[call.peer] = call;
     call.on('stream', (s) => attachAudio(call.peer, s));
-    call.on('close', () => { removeAudio(call.peer); delete inCalls[call.peer]; });
-    call.on('error', () => { removeAudio(call.peer); delete inCalls[call.peer]; });
+    call.on('close', () => { removeAudio(call.peer); delete inCalls[call.peer]; delete sentVia[call.peer]; });
+    call.on('error', () => { removeAudio(call.peer); delete inCalls[call.peer]; delete sentVia[call.peer]; });
   }
   function attachAudio(pid, stream) {
     let el = document.getElementById('aud-' + pid);
@@ -870,11 +869,13 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
     members.forEach((m) => {
       if (m.client_id === clientId || !m.peer_id) return;
       const ex = outCalls[m.peer_id]; if (ex && ex.open) return;
+      if (sentVia[m.peer_id] && inCalls[m.peer_id] && inCalls[m.peer_id].open) return;
       let call = null; try { call = peer.call(m.peer_id, localStream); } catch (e) {}
       if (!call) return;
-      outCalls[m.peer_id] = call;
-      call.on('close', () => { delete outCalls[m.peer_id]; });
-      call.on('error', () => { delete outCalls[m.peer_id]; });
+      outCalls[m.peer_id] = call; sentVia[m.peer_id] = true;
+      call.on('stream', (s) => attachAudio(m.peer_id, s));
+      call.on('close', () => { delete outCalls[m.peer_id]; delete sentVia[m.peer_id]; });
+      call.on('error', () => { delete outCalls[m.peer_id]; delete sentVia[m.peer_id]; });
     });
   }
   function pruneCalls() {
@@ -893,6 +894,7 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('المتصفح ده مش بيدعم المايك'); return; }
       try { localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
       catch (e) { toast('اسمح للمتصفح باستخدام الميكروفون'); return; }
+      const la = $('localAudio'); la.muted = true; la.srcObject = localStream;
       stopSpeaking(); setMicState('on'); callMembers();
       if (members.length <= 1) toast('المايك شغال. محدش تاني في الغرفة لسه.');
     } else if (micState === 'on') {
@@ -904,7 +906,8 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
   function teardownVoice() {
     Object.keys(outCalls).forEach((k) => { try { outCalls[k].close(); } catch (e) {} });
     Object.keys(inCalls).forEach((k) => { try { inCalls[k].close(); } catch (e) {} });
-    outCalls = {}; inCalls = {};
+    outCalls = {}; inCalls = {}; sentVia = {};
+    const la = $('localAudio'); if (la) la.srcObject = null;
     if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
     if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
     peerReady = false; $('audioBox').innerHTML = ''; setMicState('off');
@@ -913,9 +916,7 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
 
   /* ---------- صوت ECHO AI (قراءة الردود) ---------- */
   const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
-  const TONES = { calm: { label: 'هادي', rate: 0.88, pitch: 0.95 }, soft: { label: 'ناعم', rate: 0.85, pitch: 1.2 }, normal: { label: 'عادي', rate: 1, pitch: 1 } };
-  const TONE_ORDER = ['calm', 'soft', 'normal'];
-  let tone = store.get('echo_tone', 'calm'); if (!TONES[tone]) tone = 'calm';
+  const RATE = 0.95, PITCH = 1.0;
 
   function scoreVoice(v) {
     const l = (v.lang || '').toLowerCase(); if (l.indexOf('ar') !== 0) return -1;
@@ -934,31 +935,55 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
     if (saved !== 'auto') { const v = vs.find((x) => x.voiceURI === saved); if (v) return v; }
     return bestVoice(vs);
   }
+  // تقسيم الرد لجمل قصيرة عشان المتصفح ينطقها كاملة
+  function chunkText(text) {
+    const sentences = (text.replace(/\s+/g, ' ').trim().match(/[^.!?؟…\n]+[.!?؟…]*/g) || [text]).map((x) => x.trim()).filter(Boolean);
+    const out = []; let cur = '';
+    sentences.forEach((s) => {
+      if ((cur + ' ' + s).trim().length <= 110) { cur = (cur + ' ' + s).trim(); }
+      else { if (cur) out.push(cur); cur = s; }
+    });
+    if (cur) out.push(cur);
+    const final = [];
+    out.forEach((p) => {
+      if (p.length <= 180) { final.push(p); return; }
+      let buf = ''; p.split(' ').forEach((w) => { if ((buf + ' ' + w).length > 160) { final.push(buf.trim()); buf = w; } else buf += ' ' + w; });
+      if (buf.trim()) final.push(buf.trim());
+    });
+    return final;
+  }
+  // لو المايك شغال، بنكتمه وقت كلام ECHO عشان صوته ما يرجعش في المايك
+  function duckMic(on) {
+    if (!localStream) return;
+    if (on && micState === 'on') { localStream.getAudioTracks().forEach((t) => { t.enabled = false; }); ducked = true; }
+    else if (!on && ducked) { if (micState === 'on') localStream.getAudioTracks().forEach((t) => { t.enabled = true; }); ducked = false; }
+  }
+  function speakingEnded() { $('aiOrb').classList.remove('speaking'); duckMic(false); }
   function speakRaw(text) {
-    if (!synth) return; synth.cancel();
-    const u = new SpeechSynthesisUtterance(text); const v = pickVoice(); const t = TONES[tone];
-    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'ar-EG'; }
-    u.rate = t.rate; u.pitch = t.pitch;
-    u.onstart = () => $('aiOrb').classList.add('speaking');
-    u.onend = u.onerror = () => $('aiOrb').classList.remove('speaking');
-    synth.speak(u);
+    if (!synth || !text) return;
+    const token = ++speakToken;
+    synth.cancel();
+    const parts = chunkText(text); const v = pickVoice();
+    setTimeout(() => {
+      if (token !== speakToken) return;
+      parts.forEach((p, i) => {
+        const u = new SpeechSynthesisUtterance(p);
+        if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'ar-EG'; }
+        u.rate = RATE; u.pitch = PITCH;
+        if (i === 0) u.onstart = () => { if (token === speakToken) { $('aiOrb').classList.add('speaking'); duckMic(true); } };
+        if (i === parts.length - 1) { u.onend = () => { if (token === speakToken) speakingEnded(); }; u.onerror = () => { if (token === speakToken) speakingEnded(); }; }
+        synth.speak(u);
+      });
+    }, 80);
   }
   function speak(text) { if (voiceOn) speakRaw(text); }
-  function stopSpeaking() { if (synth) synth.cancel(); $('aiOrb').classList.remove('speaking'); }
+  function stopSpeaking() { speakToken++; if (synth) synth.cancel(); speakingEnded(); }
 
   function renderVoiceUi() {
     $('voiceToggle').textContent = voiceOn ? '🔊 صوت ECHO: شغال' : '🔇 صوت ECHO: متوقف';
     $('voiceToggle').classList.toggle('active', voiceOn);
-    $('toneBtn').textContent = '🎚 النبرة: ' + TONES[tone].label;
-    $('toneSelect').value = tone;
   }
   $('voiceToggle').addEventListener('click', () => { voiceOn = !voiceOn; if (!voiceOn) stopSpeaking(); renderVoiceUi(); toast(voiceOn ? 'صوت ECHO شغال' : 'صوت ECHO متوقف'); });
-  $('toneBtn').addEventListener('click', () => {
-    tone = TONE_ORDER[(TONE_ORDER.indexOf(tone) + 1) % TONE_ORDER.length]; store.set('echo_tone', tone); renderVoiceUi();
-    speakRaw('دي نبرة ' + TONES[tone].label + '. أنا هنا عشان أسمعك.');
-  });
-  $('toneSelect').addEventListener('change', (e) => { tone = e.target.value; store.set('echo_tone', tone); renderVoiceUi(); });
-  $('muteBtn').addEventListener('click', stopSpeaking);
 
   function fillVoices() {
     const sel = $('voiceSelect'); sel.innerHTML = '';
@@ -976,28 +1001,7 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
   if (synth) { fillVoices(); synth.onvoiceschanged = fillVoices; } else { fillVoices(); }
   $('voiceSelect').addEventListener('change', (e) => store.set('echo_voice', e.target.value));
   $('testVoice').addEventListener('click', () => speakRaw('أهلاً، أنا ECHO. أنا هنا عشان أسمعك.'));
-  $('stopVoice').addEventListener('click', stopSpeaking);
   renderVoiceUi();
-
-  /* ---------- الإملاء الصوتي (تحويل كلامك لكتابة) ---------- */
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null;
-  if (SR) {
-    rec = new SR(); rec.lang = 'ar-EG'; rec.interimResults = false; rec.maxAlternatives = 1;
-    rec.onresult = (e) => { const t = e.results[0][0].transcript; if (t) sendMessage(t); };
-    rec.onend = () => { listening = false; $('dictateBtn').classList.remove('listening'); $('dictateBtn').textContent = '🗣 إملاء'; };
-    rec.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('اسمح للمتصفح باستخدام الميكروفون');
-      else if (e.error === 'no-speech') toast('مسمعتش حاجة، جرب تاني');
-      else if (e.error !== 'aborted') toast('حصلت مشكلة في الإملاء، اكتب بدلاً منه');
-    };
-  }
-  $('dictateBtn').addEventListener('click', () => {
-    if (!rec) { toast('المتصفح ده مش بيدعم الإملاء، اكتب في الخانة (جرب Chrome)'); return; }
-    if (listening) { rec.stop(); return; }
-    stopSpeaking();
-    try { rec.start(); listening = true; $('dictateBtn').classList.add('listening'); $('dictateBtn').textContent = '🗣 بسمعك...'; } catch (e) {}
-  });
 
   /* ---------- الرسائل ---------- */
   function renderMsg(m) {
@@ -1025,7 +1029,7 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
   function callsEcho(t) { return /echo|ايكو|اكو/i.test(norm(t)); }
 
   async function sendMessage(raw) {
-    const text = (raw || '').trim(); if (!text || !room || pending) return;
+    const text = (raw || '').trim(); if (!text || !room) return;
     $('chatInput').value = '';
     const msg = { id: uuid(), room_id: room.id, client_id: clientId, name: profile.name, avatar: profile.avatar || null, content: text.slice(0, 1000), is_ai: false, created_at: new Date().toISOString() };
     onNewMessage(msg);
@@ -1033,14 +1037,14 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
     const ins = await sb.from('messages').insert({ id: msg.id, room_id: msg.room_id, client_id: clientId, name: msg.name, avatar: msg.avatar, content: msg.content, is_ai: false });
     if (ins.error) { console.error(ins.error); toast('الرسالة ماتبعتتش'); return; }
     const alone = members.length <= 1;
-    if (alone || callsEcho(text)) askEcho();
+    if ((alone || callsEcho(text)) && !pending) askEcho();
   }
 
   async function askEcho() {
-    pending = true; $('sendBtn').disabled = true;
+    pending = true;
     const typing = addLocal('note', 'ECHO بيكتب...');
     const multi = members.length > 1;
-    const payload = roomMsgs.slice(-12).map((m) => ({ role: m.is_ai ? 'ai' : 'user', text: m.is_ai || !multi ? m.content : m.name + ': ' + m.content }));
+    const payload = roomMsgs.slice(-8).map((m) => ({ role: m.is_ai ? 'ai' : 'user', text: m.is_ai || !multi ? m.content : m.name + ': ' + m.content }));
     try {
       const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: payload }) });
       const data = await r.json().catch(() => ({}));
@@ -1054,7 +1058,7 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
         if (ins.error) console.error(ins.error);
       }
     } catch (e) { typing.remove(); addLocal('note', 'مفيش اتصال بالإنترنت أو الخادم.'); }
-    pending = false; $('sendBtn').disabled = false;
+    pending = false;
   }
   $('sendBtn').addEventListener('click', () => sendMessage($('chatInput').value));
   $('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendMessage($('chatInput').value); } });
