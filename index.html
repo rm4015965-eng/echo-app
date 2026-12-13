@@ -2,7 +2,16 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1422">
+<meta name="description" content="ECHO مساحة هادية للكلام والاستماع والدعم.">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-512.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ECHO">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>ECHO | مساحة آمنة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap">
@@ -226,6 +235,14 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
 .chip { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--border); font-size: 13px; }
 .chip img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
 .count-info { text-align: center; color: var(--muted); font-size: 13px; margin-top: 8px; }
+.install-banner { position: fixed; left: 12px; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 1500; display: none; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: linear-gradient(145deg, rgb(25,43,64), rgb(18,32,51)); border: 1px solid var(--primary); box-shadow: 0 12px 35px rgba(0,0,0,.45); max-width: 620px; margin: 0 auto; }
+.install-banner.show { display: flex; }
+.install-banner img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
+.install-text { flex: 1; min-width: 0; }
+.install-text b { display: block; font-size: 15px; }
+.install-text span { display: block; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.install-banner .primary-btn { padding: 10px 16px; flex: none; }
+.install-close { background: transparent; border: 0; color: var(--muted); font-size: 20px; padding: 6px; flex: none; }
 .safety { display: none; }
 .safety.show { display: block; }
 </style>
@@ -452,6 +469,13 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
 <footer>ECHO · مساحة للاستماع والدعم</footer>
 </div>
 
+<div class="install-banner" id="installBanner" role="dialog" aria-label="تثبيت التطبيق">
+  <img src="/icon-192.png" alt="أيقونة ECHO">
+  <div class="install-text"><b>ثبّت ECHO على موبايلك</b><span id="installText">افتحه من الشاشة الرئيسية زي أي تطبيق، وبملء الشاشة.</span></div>
+  <button class="primary-btn" id="installBtn">تثبيت</button>
+  <button class="install-close" id="installClose" aria-label="إغلاق">✕</button>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -527,6 +551,7 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
     window.scrollTo(0, 0);
     if (id === 'home') $('welcomeName').textContent = profile ? 'أهلاً بيك، ' + profile.name : 'أهلاً بيك';
     if (id === 'profile') fillProfileForm();
+    updateInstallBanner();
   }
   function needProfile(target) { if (!profile) { show('profile'); toast('عرّفنا بنفسك الأول'); return false; } show(target); return true; }
 
@@ -833,6 +858,42 @@ footer { text-align: center; color: rgb(113, 132, 155); font-size: 12px; padding
   }
   $('sendBtn').addEventListener('click', () => sendMessage($('chatInput').value));
   $('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendMessage($('chatInput').value); } });
+
+  /* ---------- تثبيت التطبيق (PWA) ---------- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+  }
+  let deferredPrompt = null;
+  const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const dismissedRecently = () => { const t = store.get('echo_install_dismissed', 0); return Date.now() - t < 7 * 24 * 3600 * 1000; };
+  function canShowInstall() {
+    if (isStandalone() || dismissedRecently()) return false;
+    if (currentPage === 'room' || currentPage === 'profile') return false;
+    return !!deferredPrompt || isIOS();
+  }
+  function updateInstallBanner() {
+    const b = $('installBanner'); if (!b) return;
+    if (!canShowInstall()) { b.classList.remove('show'); return; }
+    if (!deferredPrompt && isIOS()) {
+      $('installText').textContent = 'دوس زر المشاركة ⬆ في Safari، وبعدين "إضافة إلى الشاشة الرئيسية".';
+      $('installBtn').style.display = 'none';
+    } else {
+      $('installText').textContent = 'افتحه من الشاشة الرئيسية زي أي تطبيق، وبملء الشاشة.';
+      $('installBtn').style.display = '';
+    }
+    b.classList.add('show');
+  }
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; setTimeout(updateInstallBanner, 1500); });
+  window.addEventListener('appinstalled', () => { deferredPrompt = null; $('installBanner').classList.remove('show'); toast('ECHO اتثبت على جهازك 🎉'); });
+  $('installBtn').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch (e) {}
+    deferredPrompt = null; $('installBanner').classList.remove('show');
+  });
+  $('installClose').addEventListener('click', () => { store.set('echo_install_dismissed', Date.now()); $('installBanner').classList.remove('show'); });
+  setTimeout(updateInstallBanner, 2500);
 
   /* ---------- البداية ---------- */
   const qRoom = new URLSearchParams(location.search).get('room');
